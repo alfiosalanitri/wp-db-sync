@@ -11,4 +11,4 @@ A simple bash script to import/export a wordpress database to/from wordpress roo
 - `wp-db-sync -i` to import the database from /wordpress/website/directory/dump.sql (note: the script will export a dump.sql.bkp before importing the database)
 
 # Author:
-wp-db-sync is written by Alfio Salanitri www.alfiosalanitri.it and are licensed under the terms of the GNU General Public License, version 2 or higher.
+wp-db-sync is written by Alfio Salanitri www.alfiosalanitri.it and is licensed under the [MIT License](LICENSE).
