@@ -72,16 +72,26 @@ mysqldump_command="mysqldump --column-statistics=0 -u$DB_USER -p$DB_PASSWORD -h$
 
 
 import_db() {
-  printf "Importing database from [$DUMP_FILE] dump file...\n"
-  $mysqldump_command $DB_NAME > "$DUMP_FILE.bkp"
-  $mysql_command -e "drop database $DB_NAME;"
-  $mysql_command -e "create database $DB_NAME;"
-  if [ ! -f "$DUMP_FILE" ]; then
-    printf "[!] The dump file $DUMP_FILE doesn't exists. \n"
+  # check the dump before touching the database: a missing file must not leave it empty
+  if [ ! -s "$DUMP_FILE" ]; then
+    printf "[!] The dump file $DUMP_FILE doesn't exists or is empty. Nothing changed.\n"
     exit 1
   fi
-  $mysql_command $DB_NAME < $DUMP_FILE
-  printf "Done. Database imported.\n"
+  printf "Importing database from [$DUMP_FILE] dump file...\n"
+  # never drop the database without a working backup
+  if ! $mysqldump_command $DB_NAME > "$DUMP_FILE.bkp" || [ ! -s "$DUMP_FILE.bkp" ]; then
+    printf "[!] Backup of the current database to $DUMP_FILE.bkp failed. Import aborted, nothing changed.\n"
+    exit 1
+  fi
+  if ! $mysql_command -e "drop database $DB_NAME; create database $DB_NAME;"; then
+    printf "[!] Unable to recreate the database $DB_NAME. Backup: $DUMP_FILE.bkp\n"
+    exit 1
+  fi
+  if ! $mysql_command $DB_NAME < "$DUMP_FILE"; then
+    printf "[!] Import of $DUMP_FILE failed. Restore the previous database from $DUMP_FILE.bkp\n"
+    exit 1
+  fi
+  printf "Done. Database imported. Previous database saved here: [$DUMP_FILE.bkp].\n"
 }
 
 export_db() {
